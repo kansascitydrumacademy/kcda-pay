@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KCDA Invoice Payment</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --text2: #666660;
+    --text3: #999993;
+    --border: rgba(0,0,0,0.10);
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --red: #993C1D;
+    --red-bg: #FAECE7;
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px 16px 48px; }
+  .wrap { max-width: 440px; margin: 0 auto; }
+
+  /* HEADER */
+  .org-header { text-align: center; margin-bottom: 24px; }
+  .org-logo { width: 64px; height: 64px; background: #1a1a1a; border-radius: 16px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; }
+  .org-logo span { font-size: 28px; }
+  .org-name { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .org-contact { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.6; }
+
+  /* CARD */
+  .card { background: var(--card); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 20px; margin-bottom: 14px; }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 14px; }
+
+  /* INVOICE INFO */
+  .student-name { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 4px; }
+  .program-name { font-size: 15px; color: var(--text2); margin-bottom: 16px; }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 14px 0; }
+  .fee-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--text2); margin-bottom: 8px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 700; margin-top: 10px; }
+  .meta-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+
+  /* PAYMENT METHODS */
+  .method { border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 10px; }
+  .method-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .method-icon { font-size: 22px; }
+  .method-name { font-size: 15px; font-weight: 600; }
+  .method-detail { font-size: 14px; color: var(--text2); line-height: 1.6; }
+  .method-value { font-size: 18px; font-weight: 700; color: var(--text); margin: 4px 0; font-family: 'Courier New', monospace; letter-spacing: 0.5px; }
+  .copy-btn { display: inline-block; margin-top: 6px; padding: 7px 16px; font-size: 13px; font-weight: 600; border-radius: 20px; border: 0.5px solid rgba(0,0,0,0.18); background: transparent; cursor: pointer; font-family: inherit; color: var(--text); transition: background 0.15s; }
+  .copy-btn:active { background: var(--bg); }
+  .copy-btn.copied { background: var(--green-bg); color: var(--green); border-color: transparent; }
+
+  /* MEMO */
+  .memo-box { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 10px; }
+  .memo-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .memo-value { font-size: 15px; font-weight: 600; }
+
+  /* FOOTER */
+  .footer { text-align: center; font-size: 12px; color: var(--text3); margin-top: 24px; line-height: 1.7; }
+
+  /* INVALID STATE */
+  .invalid { text-align: center; padding: 48px 24px; }
+  .invalid-icon { font-size: 48px; margin-bottom: 16px; }
+  .invalid h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .invalid p { font-size: 14px; color: var(--text2); }
+
+  /* TAG */
+  .tag { display: inline-block; font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+  .tag-due { background: var(--red-bg); color: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="org-header">
+    <div class="org-logo"><span>🥁</span></div>
+    <div class="org-name">Kansas City Drum Academy</div>
+    <div class="org-contact">816-437-4715 · KansasCityDrumAcademy@gmail.com<br>Mutual Musicians Foundation · 18th &amp; Vine, Kansas City, MO</div>
+  </div>
+
+  <div id="content"></div>
+
+  <div class="footer">
+    Kansas City Drum Academy · LLC<br>
+    Questions? Call or text 816-437-4715
+  </div>
+</div>
+
+<script>
+function getParams() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    id: p.get('id') || '',
+    name: p.get('name') || '',
+    program: p.get('program') || '',
+    amount: p.get('amount') || '0',
+    regFee: p.get('regfee') || '0',
+    due: p.get('due') || '',
+    notes: p.get('notes') || ''
+  };
+}
+
+function copyText(text, btnId) {
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    const btn = document.getElementById(btnId);
+    if (btn) { btn.textContent = 'Copied!'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000); }
+  });
+}
+
+function render() {
+  const q = getParams();
+  const content = document.getElementById('content');
+
+  if (!q.name || !q.id) {
+    content.innerHTML = `<div class="invalid">
+      <div class="invalid-icon">🔍</div>
+      <h2>Invoice not found</h2>
+      <p>This link may be incomplete. Please contact KCDA at 816-437-4715 to get your invoice link.</p>
+    </div>`;
+    return;
+  }
+
+  const programFee = parseInt(q.amount) || 0;
+  const regFee = parseInt(q.regFee) || 0;
+  const total = programFee + regFee;
+  const memo = q.name + ' - ' + q.id;
+
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title">Your invoice</div>
+      <div class="student-name">${q.name}</div>
+      <div class="program-name">${q.program}</div>
+      ${q.due ? `<span class="tag tag-due">Due ${q.due}</span>` : ''}
+      ${q.notes ? `<div style="font-size:13px;color:var(--text2);margin-top:10px;">${q.notes}</div>` : ''}
+      <div class="divider"></div>
+      <div class="fee-row"><span>Program fee</span><span>$${programFee}</span></div>
+      ${regFee ? `<div class="fee-row"><span>Registration fee</span><span>$${regFee}</span></div>` : ''}
+      <div class="total-row"><span>Total due</span><span>$${total}</span></div>
+      <div class="divider"></div>
+      <div class="meta-row"><span>Invoice #</span><span>${q.id}</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How to pay</div>
+
+      <div class="method">
+        <div class="method-header">
+          <span class="method-icon">📱</span>
+          <span class="method-name">Zelle</span>
+        </div>
+        <div class="method-detail">Send to this phone number:</div>
+        <div class="method-value">816-437-4715</div>
+        <button class="copy-btn" id="copy-zelle" onclick="copyText('816-437-4715','copy-zelle')">Copy</button>
+        <div class="memo-box">
+          <div class="memo-label">Include this memo</div>
+          <div class="memo-value">${memo}</div>
+          <button class="copy-btn" id="copy-memo-z" onclick="copyText('${memo}','copy-memo-z')" style="margin-top:6px;">Copy memo</button>
+        </div>
+      </div>
+
+      <div class="method">
+        <div class="method-header">
+          <span class="method-icon">💸</span>
+          <span class="method-name">Cash App</span>
+        </div>
+        <div class="method-detail">Search for KCDA in Cash App or send to:</div>
+        <div class="method-value">816-437-4715</div>
+        <button class="copy-btn" id="copy-cashapp" onclick="copyText('816-437-4715','copy-cashapp')">Copy</button>
+        <div class="memo-box">
+          <div class="memo-label">Include this memo</div>
+          <div class="memo-value">${memo}</div>
+          <button class="copy-btn" id="copy-memo-c" onclick="copyText('${memo}','copy-memo-c')" style="margin-top:6px;">Copy memo</button>
+        </div>
+      </div>
+
+      <div class="method">
+        <div class="method-header">
+          <span class="method-icon">💵</span>
+          <span class="method-name">Cash</span>
+        </div>
+        <div class="method-detail">Pay in person at your next session at the Mutual Musicians Foundation, 18th &amp; Vine, Kansas City, MO.</div>
+      </div>
+    </div>
+
+    <div class="card" style="background:#f7f6f3; border:none;">
+      <div style="font-size:13px; color:var(--text2); line-height:1.8; text-align:center;">
+        After sending payment, your instructor will confirm receipt.<br>
+        Questions? Call or text <strong>816-437-4715</strong>
+      </div>
+    </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
